@@ -1,0 +1,11 @@
+[Unit]
+Description=Periodically sync RTC from system clock
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=15min
+AccuracySec=1min
+Persistent=false
+
+[Install]
+WantedBy=timers.target

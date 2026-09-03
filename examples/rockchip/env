@@ -1,0 +1,395 @@
+# =============================================================================
+# env — переменные конфигурации сборки
+# Подключается первым: source "${BUILD_DIR}/env"
+#
+# Здесь только переменные — никакой логики.
+# =============================================================================
+
+# =============================================================================
+# Пути (все относительно BUILD_DIR — корня проекта)
+# =============================================================================
+# out/ — рабочие директории сборки (rootfs, монтирование, образы)
+OUT_DIR="${BUILD_DIR}/out"
+# overlay/ — файлы накладываемые на целевую систему
+OVERLAY_DIR="${BUILD_DIR}/overlay"
+OVERLAY_LIBS="${OVERLAY_DIR}/libs"
+OVERLAY_BINS="${OVERLAY_DIR}/bins"
+OVERLAY_NETWORK="${OVERLAY_DIR}/network"
+OVERLAY_PACKAGES="${OVERLAY_DIR}/packages"
+OVERLAY_SOURCES="${OVERLAY_DIR}/sources"
+OVERLAY_SERVICES="${OVERLAY_DIR}/services"
+OVERLAY_CONFIGS="${OVERLAY_DIR}/configs"
+OVERLAY_UDEV="${OVERLAY_DIR}/udev"
+OVERLAY_ETC="${OVERLAY_DIR}/etc"
+OVERLAY_ADDITIONAL="${OVERLAY_DIR}/additional"
+
+# =============================================================================
+# Локаль
+# =============================================================================
+LOCALE_ENABLE="true"
+LOCALE_DEFAULT="en_US.UTF-8"
+LOCALE_LIST=(
+    "en_US.UTF-8 UTF-8"
+    "ru_RU.UTF-8 UTF-8"
+)
+
+# =============================================================================
+# ╔══════════════════════════════════════════════════════════════════════════╗
+# ║                           ПРОФИЛЬ ПЛАТФОРМЫ                              ║
+# ╚══════════════════════════════════════════════════════════════════════════╝
+# =============================================================================
+
+BOARD_ARCH="arm64"
+BOARD_DTB="rk3566-orangepi-cm4.dtb"
+BOARD_DTB_PATH="arch/arm64/boot/dts/rockchip"
+BOARD_SD="/dev/mmcblk1"
+BOARD_EMMC="/dev/mmcblk0"
+BOARD_UBOOT_OFFSET=32768
+BOARD_PARTITION_TABLE="gpt"
+BOARD_UBOOT_SCHEME="rk"
+BOARD_KERNEL_ADDR="0x02080000"
+BOARD_DTB_ADDR="0x0a100000"
+BOARD_OVERLAYS="i2c2-m1 mcp2515-dual pps-gpio uart3-m0 uart7-m2 uart9-m2 rv3028"
+BOARD_OVERLAY_PREFIX="rk356x"
+
+KERNEL_DIR="${BUILD_DIR}/src/orangepi/linux_kernel"
+BASE_ROOTFS_DIR="${OUT_DIR}/orangepi-root-base"
+OVERLAY_DTS="${OVERLAY_DIR}/dts/orangepi"
+UBOOT_DIR="${BUILD_DIR}/src/orangepi/uboot"
+UBOOT_BIN="${UBOOT_DIR}/uboot.img"
+UBOOT_PREBUILT="${UBOOT_DIR}/uboot.img"
+UBOOT_IDBLOADER="${UBOOT_DIR}/idbloader.img"
+UBOOT_ITB="${UBOOT_DIR}/u-boot.itb"
+UBOOT_IMG="${UBOOT_DIR}/uboot.img"
+
+UBOOT_REPO="https://github.com/orangepi-xunlong/u-boot-orangepi.git"
+UBOOT_BRANCH="v2017.09-rk3588"
+UBOOT_DEFCONFIG="orangepi-cm4-rk3566_defconfig"
+UBOOT_USE_FA_TOOLCHAIN="false"
+CROSS_COMPILE_UBOOT="aarch64-linux-gnu-"
+UBOOT_BUILD="true"
+
+KERNEL_REPO="https://github.com/orangepi-xunlong/linux-orangepi.git"
+KERNEL_BRANCH="orange-pi-5.10-rk35xx"
+KERNEL_DEFCONFIG="rockchip_linux_defconfig"
+
+ARCH="arm64"
+USE_FA_TOOLCHAIN="false"
+CROSS_COMPILE_LINARO="aarch64-none-linux-gnu-"
+KCFLAGS="-march=armv8-a -mtune=cortex-a55"
+
+DEVICE_HOSTNAME="cub"
+IMAGE_NAME="cub"
+BOARD_CONSOLE="ttyFIQ0,1500000"
+
+# Платформо-специфичные опции ядра (применяются после KERNEL_EXTRA_CONFIG)
+KERNEL_EXTRA_CONFIG_OPTIONAL=(
+    "enable:CONFIG_DRM"
+    "disable:CONFIG_VIDEO_ROCKCHIP_HDMIRX"
+    "disable:CONFIG_MFD_RKX110_X120"
+    "disable:CONFIG_ROCKCHIP_SERDES_DRM_PANEL"
+    "disable:CONFIG_PHY_ROCKCHIP_SAMSUNG_HDPTX"
+    "enable:CONFIG_LEDS_TRIGGERS"
+    "enable:CONFIG_LEDS_TRIGGER_TIMER"
+    "enable:CONFIG_LEDS_TRIGGER_HEARTBEAT"
+    "enable:CONFIG_LEDS_TRIGGER_NETDEV"
+)
+
+# =============================================================================
+# Дополнительные скрипты установки
+# =============================================================================
+
+INSTALL_ADDITIONAL="true"
+
+ADDITIONAL_SCRIPTS=(
+#    "install_iptables.sh"
+#    "install_python313.sh"
+    "install_libyaml_cpp.sh"
+    "install_release.sh"
+    "install_wiringop.sh"
+    "install_resolv.sh"
+)
+
+# --- RT-патч ------------------------------------------------------------------
+# true  — применить RT PREEMPT патч перед сборкой ядра
+# false — собрать ядро без RT патча (стандартный PREEMPT)
+RT_PATCH_ENABLE="false"
+
+# Источник патча:
+#   url  — скачать архив по RT_PATCH_URL и применить
+#   git  — клонировать RT_PATCH_GIT_BRANCH из RT_PATCH_GIT_REPO
+#   diff — клонировать RT ядро + vanilla, сгенерировать diff и применить
+RT_PATCH_SOURCE="url"
+
+# url-способ: патч для Linux 5.10 + Orange Pi CM4
+# RT_PATCH_URL=""
+# RT_PATCH_FILE="${KERNEL_DIR}/rt.patch"
+
+# git-способ
+RT_PATCH_GIT_REPO="https://git.kernel.org/pub/scm/linux/kernel/git/rt/linux-rt-devel.git"
+RT_PATCH_GIT_BRANCH="linux-5.10.y-rt-patches"
+RT_PATCH_GIT_DIR="${KERNEL_DIR}/rt-patches"
+
+# Опции ядра, применяемые вместе с RT-патчем
+# (CONFIG_PREEMPT_LAZY отсутствует в 5.10)
+KERNEL_RT_CONFIG=(
+    "disable:CONFIG_PREEMPT_NONE"
+    "disable:CONFIG_PREEMPT_VOLUNTARY"
+    "disable:CONFIG_PREEMPT"
+    "enable:CONFIG_PREEMPT_RT_FULL"
+)
+
+
+# =============================================================================
+# Параметры загрузки ядра
+# =============================================================================
+BOOTARGS_COMMON="console=${BOARD_CONSOLE:-ttyS0,115200} rootwait panic=10 rw vmstat_shepherd.enable=0 usbcore.autosuspend=-1"
+BOOTARGS_SD="${BOOTARGS_COMMON} root=${BOARD_SD}p2"
+BOOTARGS_EMMC="${BOOTARGS_COMMON} root=${BOARD_EMMC}p2"
+
+# =============================================================================
+# U-Boot (общие параметры)
+# =============================================================================
+# UBOOT_BUILD задаётся в профиле платформы выше
+# true  — собрать из исходников (git clone + make)
+# false — скопировать готовый из UBOOT_PREBUILT
+
+# Rockchip: путь к rkbin репозиторию с DDR init и BL31 (в Docker: /opt/rkbin)
+RKBIN_DIR="/opt/rkbin"
+
+# =============================================================================
+# Ядро Linux (общие параметры)
+# =============================================================================
+# true  — клонировать из git репозитория (KERNEL_REPO)
+# false — использовать уже существующую директорию KERNEL_DIR
+KERNEL_CLONE="true"
+
+# =============================================================================
+# Конфигурация ядра — общие опции для всех платформ
+# =============================================================================
+# Платформо-специфичные опции — в KERNEL_EXTRA_CONFIG_OPTIONAL в профиле выше
+KERNEL_EXTRA_CONFIG=(
+    "disable:CONFIG_HZ_200"
+    "disable:CONFIG_HZ_300"
+    "disable:CONFIG_HZ_1000"
+    "enable:CONFIG_HZ_250"
+    "disable:CONFIG_CRYPTO_SHA2_ARM_CE"
+    "disable:CONFIG_CRYPTO_SHA1_ARM_CE"
+    "disable:CONFIG_CRYPTO_AES_ARM_CE"
+    "disable:CONFIG_CRYPTO_GHASH_ARM_CE"
+    "disable:CONFIG_RAID6_PQ"
+    "disable:CONFIG_KERNEL_MODE_NEON"
+    "disable:CONFIG_DEBUG_PREEMPT"
+    "disable:CONFIG_DYNAMIC_DEBUG"
+    "enable:CONFIG_VM_EVENT_COUNTERS"
+    "disable:CONFIG_CPU_FREQ_GOV_ONDEMAND"
+    "disable:CONFIG_CPU_FREQ_GOV_CONSERVATIVE"
+    "disable:CONFIG_CPU_FREQ_GOV_SCHEDUTIL"
+    "enable:CONFIG_IP_MROUTE"
+    "enable:CONFIG_TUN"
+    "enable:CONFIG_VETH"
+    "enable:CONFIG_PPP"
+    "enable:CONFIG_NFS_FS"
+    "enable:CONFIG_NFS_V4"
+    "enable:CONFIG_CAN"
+    "enable:CONFIG_OVERLAY_FS"
+    "enable:CONFIG_CPU_FREQ_GOV_PERFORMANCE"
+    "enable:CONFIG_CPU_FREQ_DEFAULT_GOV_PERFORMANCE"
+    "enable:CONFIG_PPS_CLIENT_LDISC"
+    "enable:CONFIG_NETFILTER"
+    "enable:CONFIG_NETFILTER_ADVANCED"
+    "enable:CONFIG_NF_NAT"
+    "enable:CONFIG_NF_CONNTRACK"
+    "enable:CONFIG_NF_TABLES"
+    "enable:CONFIG_NF_TABLES_IPV4"
+    "enable:CONFIG_NF_TABLES_IPV6"
+    "enable:CONFIG_NFT_COMPAT"
+    "enable:CONFIG_IP_NF_IPTABLES"
+    "enable:CONFIG_IP_NF_FILTER"
+    "enable:CONFIG_IP_NF_NAT"
+    "enable:CONFIG_IP_NF_TARGET_MASQUERADE"
+    "enable:CONFIG_IP6_NF_IPTABLES"
+    "enable:CONFIG_IP6_NF_FILTER"
+    "enable:CONFIG_NETFILTER_XTABLES"
+    "enable:CONFIG_NETFILTER_XT_MATCH_STATE"
+    "enable:CONFIG_NETFILTER_XT_MATCH_CONNTRACK"
+    "disable:CONFIG_SOUND"
+    "disable:CONFIG_SND"
+    "disable:CONFIG_SND_SOC"
+    "disable:CONFIG_USB_AUDIO"
+    "disable:CONFIG_RC_CORE"
+    "disable:CONFIG_BT"
+    "disable:CONFIG_CFG80211"
+    "disable:CONFIG_MAC80211"
+    "disable:CONFIG_RFKILL"
+    "disable:CONFIG_LOGO"
+    "disable:CONFIG_FB_TFT"
+    "disable:CONFIG_USB_VIDEO_CLASS"
+    "disable:CONFIG_NFC"
+    "disable:CONFIG_IEEE802154"
+    "disable:CONFIG_6LOWPAN"
+    "disable:CONFIG_WIMAX"
+    "disable:CONFIG_BATMAN_ADV"
+    "disable:CONFIG_ATM"
+    "disable:CONFIG_IPX"
+    "disable:CONFIG_ATALK"
+    "disable:CONFIG_X25"
+    "disable:CONFIG_LAPB"
+    "disable:CONFIG_DECNET"
+    "disable:CONFIG_PHONET"
+    "disable:CONFIG_TIPC"
+    "disable:CONFIG_RDS"
+    "disable:CONFIG_HSR"
+    "disable:CONFIG_HAMRADIO"
+    "disable:CONFIG_CAIF"
+    "disable:CONFIG_AF_RXRPC"
+    "disable:CONFIG_OPENVSWITCH"
+    "disable:CONFIG_VSOCKETS"
+    "disable:CONFIG_REISERFS_FS"
+    "disable:CONFIG_JFS_FS"
+    "disable:CONFIG_XFS_FS"
+    "disable:CONFIG_GFS2_FS"
+    "disable:CONFIG_OCFS2_FS"
+    "disable:CONFIG_BTRFS_FS"
+    "disable:CONFIG_NILFS2_FS"
+    "disable:CONFIG_F2FS_FS"
+    "disable:CONFIG_CEPH_FS"
+    "disable:CONFIG_CIFS"
+    "disable:CONFIG_NCP_FS"
+    "disable:CONFIG_CODA_FS"
+    "disable:CONFIG_AFS_FS"
+    "disable:CONFIG_ADFS_FS"
+    "disable:CONFIG_AFFS_FS"
+    "disable:CONFIG_HPFS_FS"
+    "disable:CONFIG_QNX4FS_FS"
+    "disable:CONFIG_QNX6FS_FS"
+    "disable:CONFIG_ROMFS_FS"
+    "disable:CONFIG_SYSV_FS"
+    "disable:CONFIG_UFS_FS"
+    "disable:CONFIG_OMFS_FS"
+    "disable:CONFIG_MINIX_FS"
+    "disable:CONFIG_HFS_FS"
+    "disable:CONFIG_HFSPLUS_FS"
+    "disable:CONFIG_BEFS_FS"
+    "disable:CONFIG_EFS_FS"
+    "disable:CONFIG_VXFS_FS"
+    "disable:CONFIG_STAGING"
+    "disable:CONFIG_DEBUG_KERNEL"
+    "disable:CONFIG_USB_PRINTER"
+    "disable:CONFIG_USB_NET_RNDIS_HOST"
+    "disable:CONFIG_MEMCG"
+    "disable:CONFIG_MEMCG_SWAP"
+    "disable:CONFIG_MEMCG_KMEM"
+    "disable:CONFIG_DVB_CORE"
+    "disable:CONFIG_MEDIA_DIGITAL_TV_SUPPORT"
+    "disable:CONFIG_MEDIA_ANALOG_TV_SUPPORT"
+    "disable:CONFIG_MEDIA_RADIO_SUPPORT"
+    "disable:CONFIG_MEDIA_SDR_SUPPORT"
+    "disable:CONFIG_DVB_NET"
+    "disable:CONFIG_MOTORCOMM_PHY"
+    "enable:CONFIG_RTC_DRV_RV3028"
+    "enable:CONFIG_CAN_MCP251X"
+)
+
+# =============================================================================
+# Переменные окружения пользователя
+# =============================================================================
+USER_ENV_VARS=(
+    "PATH=/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin:/usr/local/games:/usr/games"
+)
+
+# =============================================================================
+# Пользователи целевой системы
+# =============================================================================
+ROOT_PASSWORD="pass"
+USER_NAME="user"
+USER_PASSWORD="pass"
+
+# =============================================================================
+# Debian
+# =============================================================================
+DEBIAN_SUITE="bullseye"
+DEBIAN_MIRROR="http://deb.debian.org/debian"
+
+# =============================================================================
+# Пакеты
+# =============================================================================
+BASE_PACKAGES_LIST="${OVERLAY_DIR}/packages/base.list"
+
+# =============================================================================
+# Опциональные компоненты
+# =============================================================================
+
+# sudo
+INSTALL_SUDO="true"
+SUDO_NOPASSWD="false"
+
+# Автовход по UART (ttyS0)
+AUTOLOGIN_UART="false"
+
+# swap
+INSTALL_SWAP="false"
+SWAP_SIZE="512M"
+
+# Дополнительные разделы eMMC
+INSTALL_PARTITIONS="true"
+PARTITIONS=(
+    "/home:2GiB"
+    "/var:50%"
+    "/home/logs:10%"
+)
+
+# Создание директорий
+INSTALL_CREATE_DIRS="false"
+CREATE_DIRS=(
+    "/home/logs/example/:755"
+)
+
+# chown
+INSTALL_CHOWN="false"
+USER_CHOWN_DIRS=(
+    "/home/logs/"
+    "/home/configs/"
+)
+
+# OverlayFS
+INSTALL_OVERLAYFS="false"
+OVERLAYFS_DIRS=(
+    "/usr"
+    "/bin"
+    "/sbin"
+    "/lib"
+)
+
+# Конфигурационные файлы
+INSTALL_CONFIGS="false"
+CONFIGS_TARGET_DIR="/home/configs"
+
+# Загрузка бинарей
+INSTALL_DOWNLOAD_BINS="false"
+DOWNLOAD_BINS_TARGET_DIR="/usr/local/bin"
+DOWNLOAD_BINS_URLS=(
+#    "http://nexus.local/repository/binary/example/linux/arm-v7/example-3.5.0|example"
+)
+
+# Загрузка библиотек
+INSTALL_DOWNLOAD_LIBS="false"
+DOWNLOAD_LIBS_TARGET_DIR="/usr/local/lib"
+DOWNLOAD_LIBS_URLS=(
+#   "http://nexus.local/repository/example/example/example.so.0.8|example.so"
+)
+
+# Сервисы которые НЕ нужно включать
+SERVICES_DISABLE=(
+#     ntp.service
+#    "example.service"
+)
+
+# =============================================================================
+# Кросс-компиляция (общие переменные)
+# =============================================================================
+FA_TOOLCHAIN_DIR="/opt/FriendlyARM/toolchain/4.9.3/bin"
+CROSS_COMPILE_FA="arm-linux-"
+
+# Итоговый CROSS_COMPILE — устанавливается автоматически, не менять вручную
+CROSS_COMPILE="${CROSS_COMPILE_LINARO}"  # переопределяется в скриптах

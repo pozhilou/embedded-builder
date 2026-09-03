@@ -1,0 +1,14 @@
+[Unit]
+Description=ptp grandmaster (ptp4l or ptpd2)
+After=ntp.service syslog.target network.target
+ 
+[Service]
+Type=simple
+Restart=always
+TimeoutStartSec=1s
+TimeoutStopSec=1s
+RestartSec=4s
+ExecStart=/usr/sbin/ptpd -c /etc/ptpd.conf
+ 
+[Install]
+WantedBy=multi-user.target

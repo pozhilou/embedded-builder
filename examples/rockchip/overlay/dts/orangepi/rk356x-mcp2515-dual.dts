@@ -1,0 +1,57 @@
+/dts-v1/;
+/plugin/;
+/ {
+    compatible = "rockchip,rk3566-orangepi-cm4";
+
+    fragment@0 {
+        target-path = "/";
+        __overlay__ {
+            can_osc: can_osc {
+                #clock-cells = <0>;
+                compatible = "fixed-clock";
+                clock-frequency = <20000000>;
+            };
+        };
+    };
+
+    fragment@1 {
+        target = <&spi3>;
+        __overlay__ {
+            #address-cells = <1>;
+            #size-cells = <0>;
+            status = "okay";
+            pinctrl-0 = <&spi3m0_cs0 &spi3m0_cs1 &spi3m0_pins>;
+            num-cs = <2>;
+
+            can0: mcp2515@0 {
+                compatible = "microchip,mcp2515";
+                spi-max-frequency = <1000000>;
+                reg = <0>;
+                clocks = <&can_osc>;
+                interrupt-parent = <&gpio3>;
+                interrupts = <29 2>;
+                status = "okay";
+            };
+
+            can1: mcp2515@1 {
+                compatible = "microchip,mcp2515";
+                spi-max-frequency = <1000000>;
+                reg = <1>;
+                clocks = <&can_osc>;
+                interrupt-parent = <&gpio3>;
+                interrupts = <31 2>;
+                status = "okay";
+            };
+        };
+    };
+
+    fragment@2 {
+        target-path = "/";
+        __overlay__ {
+            aliases {
+                can0 = &can0;
+                can1 = &can1;
+            };
+        };
+    };
+};

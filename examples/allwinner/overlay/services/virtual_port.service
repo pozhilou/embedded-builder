@@ -1,0 +1,22 @@
+[Unit]
+Description=virtual port
+After=network.target pps-match.service gpio-netdev.service
+Wants=pps-match.service
+Before=ntp.service gnss_ublox.service
+PropagatesReloadTo=ntp.service gnss_ublox.service
+
+[Service]
+User=root
+Group=root
+Type=simple
+Restart=always
+TimeoutStartSec=30s
+TimeoutStopSec=1s
+RestartSec=4s
+ExecStartPre=/bin/sh -c 'until [ -e /dev/pps0 ]; do sleep 0.5; done'
+ExecStartPre=/bin/rm -rf /dev/nmea0 /dev/gps0
+ExecStart=/usr/bin/socat -d -d pty,raw,echo=0,link=/dev/nmea0,group-late=dialout,mode=777,b115200 pty,raw,echo=0,link=/dev/gps0,group-late=dialout,mode=777,b115200
+
+[Install]
+WantedBy=multi-user.target
+Alias=virtual_port.service

@@ -1,0 +1,10 @@
+[Match]
+Name=eth0
+
+[Network]
+Address=192.168.1.90/24
+Gateway=192.168.1.1
+DNS=192.168.12.1
+
+[Route]
+Destination=239.0.0.0/8

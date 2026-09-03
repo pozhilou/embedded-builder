@@ -1,0 +1,5 @@
+SUBSYSTEMS=="usb", KERNELS=="3-1:1.0", SYMLINK+="base-ubx",GROUP="root",MODE="0666"
+SUBSYSTEMS=="usb", KERNELS=="3-1:1.1", SYMLINK+="base-rtcm",GROUP="root",MODE="0666"
+SUBSYSTEMS=="usb", KERNELS=="3-1:1.3", SYMLINK+="base-pps",GROUP="root",MODE="0666"
+KERNEL=="ttyS1", SYMLINK+="imu_data", GROUP="root", MODE="0666"
+

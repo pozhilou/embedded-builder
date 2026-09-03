@@ -1,0 +1,33 @@
+# =============================================================================
+# packages/base.list — базовые пакеты
+# Устанавливаются в каждый образ. Один пакет на строку. # — комментарии.
+# =============================================================================
+
+# Система
+systemd-sysv
+openssh-server
+parted
+pkg-config
+rsync
+wget
+curl
+
+# Файловые системы
+dosfstools
+e2fsprogs
+u-boot-tools
+
+# Сеть
+iproute2
+net-tools
+traceroute
+tcpdump
+
+# Утилиты
+vim
+gpiod
+socat
+
+# Время / PTP
+ntp
+ptpd

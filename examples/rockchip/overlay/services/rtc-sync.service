@@ -1,0 +1,7 @@
+[Unit]
+Description=Periodic RTC sync from system clock (if NTP/PTP synced)
+After=time-sync.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/rtc-sync.sh sync

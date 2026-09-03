@@ -1,0 +1,21 @@
+/dts-v1/;
+/plugin/;
+
+/ {
+    compatible = "rockchip,rk3566";
+
+    fragment@0 {
+        target-path = "/i2c@fe5b0000";
+        __overlay__ {
+            status = "okay";
+            #address-cells = <1>;
+            #size-cells = <0>;
+
+            rtc@52 {
+                compatible = "microcrystal,rv3028";
+                reg = <0x52>;
+                status = "okay";
+            };
+        };
+    };
+};

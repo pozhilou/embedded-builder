@@ -1,0 +1,172 @@
+#!/bin/bash
+# =============================================================================
+# build.sh — единственная точка входа сборки (общая для всех профилей)
+#
+# Использование:
+#   ./build.sh <профиль>                # сборка образа → .img.gz
+#
+#   <профиль> — каталог с env + overlay/, относительно корня репозитория:
+#       rockchip
+#       allwinner
+#
+# Флаги пропуска (для отладки отдельных шагов):
+#   --skip-uboot     пропустить сборку/копирование U-Boot
+#   --skip-kernel    пропустить сборку ядра
+#   --skip-rootfs    пропустить сборку базового rootfs
+#   --skip-image     пропустить создание образа
+#
+# Примеры:
+#   ./build.sh rockchip
+#   ./build.sh allwinner --skip-uboot --skip-kernel
+#
+# Структура репозитория:
+#   build.sh           ← вы здесь (общая точка входа)
+#   scripts/           ← общие скрипты сборки (одинаковы для всех профилей)
+#   <профиль>/env      ← переменные конфигурации профиля
+#   <профиль>/overlay/ ← файлы накладываемые на систему
+#   <профиль>/src/     ← исходники (linux_kernel, uboot) — создаётся при сборке
+#   <профиль>/out/     ← результат сборки (rootfs, images) — создаётся при сборке
+# =============================================================================
+
+set -e
+
+# BUILDER_ROOT — корень embedded-builder (/opt/embedded-builder)
+# SCRIPTS_DIR — общие скрипты сборки
+BUILDER_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPTS_DIR="${BUILDER_ROOT}/scripts"
+
+# =============================================================================
+# Разбор аргументов: ровно один позиционный (профиль) + флаги пропуска
+# =============================================================================
+SKIP_UBOOT=0
+SKIP_KERNEL=0
+SKIP_ROOTFS=0
+SKIP_IMAGE=0
+PROFILE=""
+
+usage() {
+    echo "Использование: $0 <профиль> [--skip-uboot] [--skip-kernel] [--skip-rootfs] [--skip-image]"
+    echo "  <профиль> — каталог с env + overlay/ (например: rockchip, allwinner)"
+    exit 1
+}
+
+for arg in "$@"; do
+    case "${arg}" in
+        --skip-uboot)   SKIP_UBOOT=1   ;;
+        --skip-kernel)  SKIP_KERNEL=1  ;;
+        --skip-rootfs)  SKIP_ROOTFS=1  ;;
+        --skip-image)   SKIP_IMAGE=1   ;;
+        -*)             echo "[ERROR] Неизвестный флаг: ${arg}"; usage ;;
+        *)
+            [ -z "${PROFILE}" ] || { echo "[ERROR] Профиль уже задан (${PROFILE}), лишний аргумент: ${arg}"; usage; }
+            PROFILE="${arg}"
+            ;;
+    esac
+done
+
+[ -n "${PROFILE}" ] || { echo "[ERROR] Не указан профиль."; usage; }
+
+# =============================================================================
+# Разрешение каталога профиля
+#   BUILD_DIR — каталог профиля (env + overlay + out + src). На него завязан env.
+#   Профиль трактуется как путь относительно текущей директории или абсолютный.
+# =============================================================================
+case "${PROFILE}" in
+    /*) BUILD_DIR="$(cd "${PROFILE}" 2>/dev/null && pwd)" || true ;;
+    *)  BUILD_DIR="$(cd "$(pwd)/${PROFILE}" 2>/dev/null && pwd)" || true ;;
+esac
+
+[ -n "${BUILD_DIR}" ] && [ -d "${BUILD_DIR}" ] || { echo "[ERROR] Каталог профиля не найден: ${PROFILE}"; exit 1; }
+[ -f "${BUILD_DIR}/env" ]     || { echo "[ERROR] env не найден: ${BUILD_DIR}/env"; exit 1; }
+[ -d "${BUILD_DIR}/overlay" ] || { echo "[ERROR] overlay/ не найден: ${BUILD_DIR}/overlay"; exit 1; }
+
+OUT_DIR="${BUILD_DIR}/out"
+
+# Экспортируем — дочерние scripts/build_*.sh наследуют пути и не вычисляют их сами
+export BUILDER_ROOT SCRIPTS_DIR BUILD_DIR
+
+source "${BUILD_DIR}/env"
+source "${SCRIPTS_DIR}/common.sh"
+
+[ "$(id -u)" = "0" ] || die "Запустите от root"
+
+mkdir -p "${OUT_DIR}"
+
+# =============================================================================
+# Шапка
+# =============================================================================
+echo ""
+echo "=========================================="
+echo "  ${IMAGE_NAME} — сборка образа"
+echo "  Профиль   : ${PROFILE}"
+echo "  BUILD_DIR : ${BUILD_DIR}"
+echo "  Builder   : ${BUILDER_ROOT}"
+echo "  SCRIPTS   : ${SCRIPTS_DIR}"
+echo "  Hostname  : ${DEVICE_HOSTNAME}"
+echo "=========================================="
+echo "  Шаги:"
+echo "    [0] u-boot  : $([ ${SKIP_UBOOT}  = 1 ] && echo 'ПРОПУСК' || echo "ДА (build=${UBOOT_BUILD})")"
+echo "    [1] ядро    : $([ ${SKIP_KERNEL} = 1 ] && echo 'ПРОПУСК' || echo "ДА (RT=${RT_PATCH_ENABLE})")"
+echo "    [2] rootfs  : $([ ${SKIP_ROOTFS} = 1 ] && echo 'ПРОПУСК' || echo 'ДА')"
+echo "    [3] образ   : $([ ${SKIP_IMAGE}  = 1 ] && echo 'ПРОПУСК' || echo 'ДА')"
+echo "=========================================="
+echo ""
+
+# =============================================================================
+# Шаг 0: U-Boot
+# =============================================================================
+if [ "${SKIP_UBOOT}" = "0" ]; then
+    echo ">>> [0/3] build_uboot.sh"
+    bash "${SCRIPTS_DIR}/build_uboot.sh"
+else
+    echo ">>> [0/3] build_uboot.sh — ПРОПУЩЕН"
+fi
+
+# =============================================================================
+# Шаг 1: Ядро
+# =============================================================================
+if [ "${SKIP_KERNEL}" = "0" ]; then
+    echo ""
+    echo ">>> [1/3] build_kernel.sh"
+    bash "${SCRIPTS_DIR}/build_kernel.sh"
+else
+    echo ">>> [1/3] build_kernel.sh — ПРОПУЩЕН"
+fi
+
+# =============================================================================
+# Шаг 2: Rootfs
+# =============================================================================
+if [ "${SKIP_ROOTFS}" = "0" ]; then
+    echo ""
+    echo ">>> [2/3] build_rootfs.sh"
+    bash "${SCRIPTS_DIR}/build_rootfs.sh"
+else
+    echo ">>> [2/3] build_rootfs.sh — ПРОПУЩЕН"
+fi
+
+# =============================================================================
+# Шаг 3: Образ диска
+# =============================================================================
+if [ "${SKIP_IMAGE}" = "0" ]; then
+    echo ""
+    echo ">>> [3/3] build_image.sh"
+    bash "${SCRIPTS_DIR}/build_image.sh"
+else
+    echo ">>> [3/3] build_image.sh — ПРОПУЩЕН"
+fi
+
+# =============================================================================
+# Итог
+# =============================================================================
+KVER=$(ls "${KERNEL_DIR}/rt-modules/lib/modules/" 2>/dev/null | head -1 || echo "?")
+RT_SUFFIX=""
+[ "${RT_PATCH_ENABLE}" = "true" ] && RT_SUFFIX="-rt"
+IMG_GZ="${OUT_DIR}/images/${IMAGE_NAME:-nanopi}${RT_SUFFIX}-${KVER}.img.gz"
+
+echo ""
+echo "=========================================="
+echo "  Сборка завершена!"
+echo "  Профиль : ${PROFILE}"
+echo "  Ядро  : ${KVER}"
+[ "${SKIP_IMAGE}" = "0" ] && echo "  Образ : ${IMG_GZ}"
+echo "=========================================="

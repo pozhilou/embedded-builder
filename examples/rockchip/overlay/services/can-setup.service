@@ -1,0 +1,31 @@
+[Unit]
+Description=Bring up CAN interfaces (can0, can1) at 125 kbit/s
+After=network-pre.target
+Wants=network-pre.target
+Before=network.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+TimeoutStartSec=30
+
+ExecStart=/bin/sh -c '\
+for IFACE in can0 can1; do \
+  ok=0; \
+  for i in $(seq 1 20); do \
+    if ip link show "$IFACE" >/dev/null 2>&1; then ok=1; break; fi; \
+    sleep 0.5; \
+  done; \
+  if [ "$ok" -eq 1 ]; then \
+    ip link set "$IFACE" down 2>/dev/null || true; \
+    ip link set "$IFACE" type can bitrate 125000; \
+    ip link set "$IFACE" up; \
+    echo "$IFACE up at 125000"; \
+  else \
+    echo "$IFACE not found after 10s" >&2; \
+    exit 1; \
+  fi; \
+done'
+
+[Install]
+WantedBy=multi-user.target

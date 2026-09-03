@@ -1,0 +1,13 @@
+balena*
+**/out/
+**/src/linux_kernel/
+**/src/orangepi/linux_kernel/
+**/src/uboot/*
+**/src/orangepi/uboot/*
+!**/src/uboot/u-boot-sunxi-with-spl.bin
+
+gcc-linaro-*/
+/tmp/kernel_build.log
+
+*.img
+*.img.gz

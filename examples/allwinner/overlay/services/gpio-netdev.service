@@ -1,0 +1,13 @@
+[Unit]
+Description=Enable GPIO netdev LEDs and mSATA power
+After=local-fs.target
+Before=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/gpio_init.sh
+TimeoutSec=4
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

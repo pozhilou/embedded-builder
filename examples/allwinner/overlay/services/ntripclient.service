@@ -1,0 +1,15 @@
+[Unit]
+Description=ntripclient
+DefaultDependencies=no
+After=dev-base-rtcm.device network.target
+
+[Service]
+Restart=always
+RestartSec=4
+Type=simple
+ExecStart=/usr/local/bin/run_ntripclient.sh
+TimeoutSec=0
+
+[Install]
+WantedBy=multi-user.target
+

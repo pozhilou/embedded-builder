@@ -1,0 +1,36 @@
+# =============================================================================
+# packages/extra.list — дополнительные пакеты
+# Раскомментируйте нужные или добавьте свои.
+# =============================================================================
+
+# Отладка
+htop
+lm-sensors
+iperf3
+netcat
+strace
+lsof
+tree
+i2c-tools
+bash-completion
+
+python3
+python3-pip
+
+# Разработка
+gcc
+gdb
+make
+git
+libzmq3-dev
+libelf-dev
+libssl-dev
+zlib1g-dev
+libbz2-dev
+libreadline-dev
+libsqlite3-dev
+libffi-dev
+liblzma-dev 
+libncurses-dev 
+uuid-dev
+

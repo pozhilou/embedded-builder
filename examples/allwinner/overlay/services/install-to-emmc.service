@@ -1,0 +1,14 @@
+[Unit]
+Description=Install system to eMMC on first boot from SD
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/install-to-emmc.sh
+RemainAfterExit=yes
+StandardOutput=journal+console
+StandardError=journal+console
+TimeoutStartSec=900
+
+[Install]
+WantedBy=multi-user.target

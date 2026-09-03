@@ -1,0 +1,17 @@
+[Unit]
+Description=match pps0
+After=network.target gpio-netdev.service
+Requires=gpio-netdev.service
+
+[Service]
+ExecStartPre=/bin/sh -c 'until [ -e /dev/base-pps ]; do sleep 0.5; done'
+ExecStart=/usr/sbin/ldattach 18 /dev/base-pps
+Type=forking
+RemainAfterExit=yes
+TimeoutStartSec=30s
+TimeoutStopSec=5s
+Restart=always
+RestartSec=2s
+
+[Install]
+WantedBy=multi-user.target

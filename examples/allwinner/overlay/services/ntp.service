@@ -1,0 +1,14 @@
+[Unit]
+Description=Network Time Service
+After=network.target virtual_port.service gnss_ublox.service
+Wants=virtual_port.service
+
+[Service]
+Restart=always
+RestartSec=5s
+Type=forking
+PIDFile=/run/ntpd.pid
+ExecStart=/usr/sbin/ntpd -u ntp:ntp -p /run/ntpd.pid -g
+
+[Install]
+WantedBy=multi-user.target

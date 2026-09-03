@@ -1,0 +1,2 @@
+KERNEL=="ttyS3", SYMLINK+="rs422", MODE="0666"
+KERNEL=="ttyS7", SYMLINK+="rs232", MODE="0666"

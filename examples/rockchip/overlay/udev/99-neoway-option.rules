@@ -1,0 +1,1 @@
+ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="2949", ATTR{idProduct}=="7401", RUN+="/sbin/modprobe option", RUN+="/bin/sh -c 'echo 2949 7401 > /sys/bus/usb-serial/drivers/option1/new_id'"
